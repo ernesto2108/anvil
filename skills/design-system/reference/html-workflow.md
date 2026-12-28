@@ -14,6 +14,7 @@ Cómo construir diseño como **prototipo HTML navegable por flujos** (herramient
 - Reglas de tokens
 - Validación y capturas
 - Validador de navegación
+- Comentarios del humano
 - Modo claro/oscuro y tema
 - Limitaciones
 
@@ -34,7 +35,7 @@ Cómo construir diseño como **prototipo HTML navegable por flujos** (herramient
 | `tokens.css` | Tokens | Única fuente de valores visuales en `:root` (color, tipografía, espaciado, radio, sombra, touch-min); tema (`body[data-theme]`) y modo oscuro (`body[data-mode="dark"]`). Solo custom properties | definir/mapear tokens |
 | `components.css` | Componentes | Base + clases de componentes mobile-first que solo consumen `var(--token)` + media queries `min-width` | agregar/variar componentes |
 | `components.js` | Componentes | Helpers (`btn`, `go`, `field`, `card`, `badge`, `page`, `appShell`, `bc`, `dataTable`/`dataRow`, `searchBox`, `dropdown`, `empty`, `skeleton`, `alertBox`, `ic`/`ICONS`…): una función por componente, devuelve HTML | agregar/variar componentes |
-| `screens.js` | Pantallas | `MOCK` (datos), `N` (notas), `FLOWS` (journeys → pantallas → edges). Debajo de "Shell — NO EDITAR": índices, router, barra, Mapa, paleta, hotspots y validador | agregar pantallas y flujos |
+| `screens.js` | Pantallas | `MOCK` (datos), `N` (notas), `FLOWS` (journeys → pantallas → edges). Debajo de "Shell — NO EDITAR": índices, router, barra, Mapa, paleta, hotspots, comentarios y validador | agregar pantallas y flujos |
 | `index.html` | Shell | `<meta viewport>`, `<link>` a los CSS, marcado y estilos de la barra/Mapa/paleta, `<script src>` en orden | rutas relativas (casi nunca) |
 
 **Orden de carga (obligatorio):** `tokens.css` → `components.css` → DOM → `components.js` → `screens.js`. Son scripts clásicos (no módulos ES): los módulos ES no cargan por `file://` por restricción de CORS del navegador. Las declaraciones top-level de `components.js` quedan visibles para `screens.js`.
@@ -101,6 +102,8 @@ La herramienta no navega por el humano: **la navegación es la del propio produc
 | Mapa (`M`) | Una fila por journey con miniaturas reales conectadas por flechas; clic abre la pantalla. Muestra el reporte del validador; el botón lleva un contador rojo si hay hallazgos |
 | Buscar (`Cmd/Ctrl+K`) | Paleta para saltar a cualquier pantalla por label, id o flujo (imprescindible con 30+) |
 | Hotspots (`H`) | Azul = clicable con destino · rojo = interactivo sin destino · punteado = inerte declarado |
+| Comentar (`C`) | Modo comentarios: el humano marca en la maqueta qué cambiar (ver "Comentarios del humano") |
+| Comentarios (`L`) | Panel flotante con todos los comentarios (filtros, navegar al elemento, resolver/reabrir). El botón lleva dos contadores: azul = abiertos, ámbar = por revisar |
 | Tema / Modo | Color primario alterno y claro/oscuro |
 
 **Navegación del producto (reglas de construcción):**
@@ -149,6 +152,7 @@ Con Chrome MCP (o el navegador disponible), dos pasadas:
 2. Abrir el Mapa: cada journey en su fila, miniaturas legibles, flechas coherentes, validador sin hallazgos (o hallazgos inventariados).
 3. Activar Hotspots (`H`) en las pantallas principales: nada en rojo salvo lo inventariado.
 4. Recorrer al menos un flujo completo con clics reales del producto (sin la barra): menú, CTA, fila → detalle, breadcrumb, atrás.
+5. Si hay `feedback.json` en la carpeta: tras iterar, comprobar con el modo comentarios (`C`) que los pins de los comentarios aplicados siguen anclados (los `applied` quedan "Por revisar": el agente no los cierra).
 
 Si no hay navegador disponible: reportarlo explícitamente como validación pendiente; no declarar la pantalla ni el flujo verificados.
 
@@ -168,6 +172,52 @@ El shell incluye un validador que renderiza todas las pantallas en todos sus est
 | `id-duplicado`, `render` | ids repetidos o `r()` que lanza error |
 
 Todo hallazgo sin resolver va al reporte de cierre (sección "CTAs huérfanos" y pendientes), salvo que el humano lo acepte como pendiente explícito.
+
+## Comentarios del humano
+
+El humano marca en la propia maqueta qué cambiar (sin fotos ni descripciones de memoria) y el agente lee esos comentarios al iterar.
+
+**Activar:** botón **Comentar** de la barra o tecla `C` (no actúa con el foco en un input/textarea). En este modo un clic en cualquier elemento del canvas **no navega**: abre un popover con texto, prioridad (`ajuste` | `bug` | `falta` = falta algo), Guardar/Cancelar (`Esc` cierra, `Cmd/Ctrl+Enter` guarda). Cada comentario se ve como un pin numerado anclado al elemento (se reposiciona al cambiar de pantalla/estado y al redimensionar); clic en el pin = editar, borrar, marcar resuelto/reabrir (los "por revisar" llevan borde ámbar). Los pins solo se muestran con el modo activo; `?clean` los oculta junto con el resto del shell. Si el elemento ya no existe en el estado actual, el pin aparece con borde punteado arriba a la izquierda.
+
+**Qué guarda** (localStorage, clave por ruta de la maqueta): por comentario `id` (`c1`, `c2`…), `flow`, `screen` (id de pantalla), `state`, `selector` (CSS corto: prefiere `id`, `data-goto`, clase + `nth-of-type`), `elementText` (≤80 chars), `goto`, `viewport` (`bp` = 375/768/1280 más cercano + `px` real), `theme` (A/B), `mode` (light/dark), `text`, `priority`, `status`, `createdAt` y, opcional, `reply` (respuesta del agente).
+
+**Estados (`status`):** `open → applied → resolved`; reabrir vuelve a `open`.
+
+| Estado | Significa | Quién lo pone |
+|---|---|---|
+| `open` | Pendiente de atender (nuevo o reabierto) | El humano |
+| `applied` | El agente aplicó el cambio (o explicó por qué no) y dejó `reply`. En la UI: **Por revisar** | El agente |
+| `resolved` | El humano revisó y lo da por cerrado | **Solo el humano** |
+
+El agente NUNCA escribe `resolved`: cerrar es una decisión del humano tras ver el resultado. Los `feedback.json` antiguos con solo `open`/`resolved` siguen siendo válidos.
+
+**Panel de comentarios (`L` o botón "Comentarios"):** capa flotante sobre la maqueta (no empuja el canvas; `Esc` cierra; `?clean` lo oculta). Con el foco en un input/textarea la tecla `L` no actúa.
+
+- Encabezado con el total y filtros de estado (Abiertos / Por revisar / Resueltos / Todos, con conteo) y filtro por prioridad. Por defecto abre en Abiertos; si no hay abiertos pero sí por revisar, en Por revisar.
+- Lista agrupada por `flujo › pantalla` (mismo orden que `FLOWS`). Cada ítem: id, prioridad, estado, texto, elemento (`elementText`) y la `reply` del agente. Si el elemento ya no existe en esa pantalla/estado, el ítem lo indica ("elemento no encontrado").
+- **Clic en un ítem:** navega a la pantalla/estado (respeta el hash del router), activa el modo comentarios, centra y resalta el elemento y abre su popover.
+- **Acciones por estado:** `open` → Resolver · Borrar; `applied` → Resolver · Reabrir; `resolved` → Reabrir · Borrar. **Reabrir** pide una nota opcional (confirmar con Enter): se anexa al `text` como `[Reabierto AAAA-MM-DD] nota`, así el agente la ve en el comentario; la `reply` anterior se conserva.
+- **Lote:** "Resolver pendientes (N)" por grupo de pantalla: resuelve los `open` + `applied` de esa pantalla **tal como los muestran el filtro y la prioridad activos**. "Limpiar resueltos (N)" borra todos los `resolved`. Ambos piden confirmación inline (Sí / Cancelar), sin diálogos del navegador.
+
+**Dónde más se ve:** el Mapa muestra por pantalla dos contadores (azul = abiertos, ámbar = por revisar) y el panel del validador agrega una línea informativa ("N abiertos y M por revisar"; no es hallazgo ni error). `validate()` lo imprime como `info`.
+
+**Dos vías de exportar** (visibles con el modo activo):
+
+| Vía | Qué hace | Cuándo |
+|---|---|---|
+| A. **Copiar para Claude** | Markdown agrupado por pantalla (selector, texto del elemento, contexto, comentario) de los comentarios **abiertos** al portapapeles (los `applied` y `resolved` no se reenvían). Si el portapapeles falla (`file://`), abre un textarea con el texto ya seleccionado | Iteración rápida en la sesión: pegar en el chat |
+| B. **Descargar** | Baja `feedback.json` con **todos** los comentarios (`{ version, mockup, exportedAt, comments[] }`). Guardarlo en `design_dir` junto a `index.html` | Revisión que el agente leerá del repo en otra sesión |
+
+**Ciclo completo:**
+
+1. El humano comenta en la maqueta y exporta (A o B).
+2. El agente itera sobre los `open`, responde comentario por comentario y actualiza `feedback.json`: `status: "applied"` + `reply` en los aplicados; `reply` con el motivo (y `status` sin cambiar) en los no aplicados. Nunca `resolved`.
+3. El humano abre la maqueta y pulsa **Importar** con ese `feedback.json`: se actualizan `status` y `reply` por `id` (acepta los tres estados; los ids desconocidos se agregan). Los comentarios quedan en "Por revisar".
+4. El humano abre el panel (`L`), revisa cada cambio en la maqueta (clic en el ítem) y **resuelve** o **reabre** (con nota). Lo reabierto vuelve a `open` y entra en la siguiente iteración.
+
+Importar pisa `status`/`reply` locales con los del archivo: si el humano ya resolvió o reabrió algo en la maqueta, no importar un `feedback.json` anterior a esos cambios.
+
+Reglas de construcción: los pins y el popover viven fuera de `#canvas` (no se pierden al re-renderizar y no entran en la maqueta exportada ni en capturas `?clean`); solo usan tokens del sistema. Limitación: el selector puede dejar de coincidir si se reestructura el markup; entonces el agente usa `screen`, `state`, `elementText` y `text` para ubicar el cambio.
 
 ## Modo claro/oscuro y tema
 

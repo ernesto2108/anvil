@@ -91,7 +91,7 @@ El prompt es responsable de inyectar inline:
 
 ## Límites de alcance
 
-- **Máximo de archivos a escribir (HTML):** `screens.js` + `index.html` de la feature; `components.js`/`components.css`/`tokens.css` solo para agregar o mapear lo que falte (compartidos: no sobrescribir los existentes, extenderlos); + `README.md` corto si se crea la maqueta. Pencil: el `.pen` activo
+- **Máximo de archivos a escribir (HTML):** `screens.js` + `index.html` de la feature (+ `feedback.json` solo para marcar `applied` + `reply`); `components.js`/`components.css`/`tokens.css` solo para agregar o mapear lo que falte (compartidos: no sobrescribir los existentes, extenderlos); + `README.md` corto si se crea la maqueta. Pencil: el `.pen` activo
 
 ## Flujo de trabajo
 
@@ -170,6 +170,16 @@ Carga el guideline UNA VEZ (no por pantalla). Luego sigue el plan de ejecución 
 4. Construye los estados expandidos/interactivos especificados en el Design Spec
 5. Valida visualmente — haz screenshot de la sección padre (no solo del nodo) para confirmar que nada fue sobreescrito y la biblioteca de componentes sigue accesible
 6. **Auditoría de navegación (OBLIGATORIA):** enumera los CTAs (botones, enlaces, acciones de navegación) de cada frame construido con `batch_get` selectivo, y crúzalos contra los frames existentes del canvas (`snapshot_layout({maxDepth:0})`). Todo CTA cuyo frame destino no existe ni está inventariado como pendiente explícito es un **CTA huérfano** y va a la sección "CTAs huérfanos" del output de cierre
+
+#### Iterar sobre una maqueta existente: comentarios del humano (HTML)
+
+Al iterar sobre una maqueta que ya existe, busca SIEMPRE `feedback.json` (o `feedback.md`) en `design_dir` y léelo ANTES de tocar nada (formato y ciclo: sección "Comentarios del humano" de `reference/html-workflow.md`). Si el humano pegó los comentarios en el prompt (Markdown de "Copiar para Claude"), trátalos igual.
+
+1. Ubica cada comentario por `screen` + `state` + `selector` (si el selector ya no coincide, usa `elementText` y `text`). Atiende solo `status: "open"` (los `applied` esperan revisión del humano y los `resolved` están cerrados). Un `open` con `reply` previo y nota `[Reabierto …]` en el `text` es un comentario reabierto: léelo completo.
+2. Aplica los cambios con edición quirúrgica y las reglas de siempre (tokens, helpers, responsive; el `viewport` del comentario indica el ancho donde se vio el problema).
+3. Responde comentario por comentario en el cierre: `cN → aplicado` o `cN → no aplicado + motivo`. Si un comentario es ambiguo o contradice el Design Spec, no lo apliques: repórtalo (si exige cambiar la especificación → `designer-spec`).
+4. Actualiza `feedback.json`: `status: "applied"` + `reply` en los aplicados; solo `reply` (motivo, `status` sin cambiar) en los no aplicados. **NUNCA escribas `status: "resolved"`**: cerrar es decisión exclusiva del humano tras revisar. Si solo hay `feedback.md`, devuelve las respuestas en el cierre. Nunca borres comentarios ni cambies sus demás campos.
+5. Indica al humano que abra la maqueta, pulse **Importar** con ese `feedback.json` y revise en el panel de comentarios (`L`, filtro "Por revisar") para resolver o reabrir.
 
 ### Paso 5 — Checklist de cierre y reporte
 
