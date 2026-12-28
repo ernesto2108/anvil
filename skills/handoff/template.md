@@ -235,7 +235,7 @@ Firmas exactas de lo que se agregó o modificó. Copiar-pegar del código.
 ## Documentación
 <!-- Parte del "done" de la tarea, al mismo nivel que los tests. El reporter lo invoca el humano al cierre. -->
 
-- [ ] `.project-context/` actualizado por el reporter (delta a business-rules / dependencies / domains / patterns según lo que cambió, y `last_updated` en NAVIGATOR)
+- [ ] `.project-context/` actualizado por el reporter (delta a business-rules / dependencies / domains / patterns según lo que cambió, y `last_updated` en el índice raíz si tiene el campo)
 
 ## Retro
 <!-- Llenar DESPUÉS de completar la tarea (antes de archivar). Evaluación honesta — alimenta mejoras futuras. -->

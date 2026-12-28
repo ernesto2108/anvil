@@ -18,7 +18,7 @@ El reporter tiene **dos responsabilidades distintas** que se activan con trigger
 En este modo el reporter:
 - Aplica el delta a `.project-context/` siguiendo el mapeo de `context-nav/update.md` — resuelto desde la instalación de la skill, no desde el proyecto activo (ver Gate 0 para el orden de búsqueda). Es la fuente de verdad única del mapeo
 - NO escribe `last-run.md` salvo que también aplique algún trigger especial (ver abajo)
-- Se invoca al cierre de un run. **Siempre** actualiza `last_updated` en `NAVIGATOR.md` al final de cualquier run en que haya escrito o editado al menos un archivo de `.project-context/` — no requiere instrucción explícita. `last_updated` es SOLO una fecha `YYYY-MM-DD`: reemplazar el valor anterior por la fecha actual, nunca concatenar, preservar el valor previo ni escribir texto narrativo del run.
+- Se invoca al cierre de un run. **Siempre** actualiza `last_updated` en el índice raíz (`NAVIGATOR.md` o `navigation.md`; si el índice alterno no tiene el campo, omitir sin fallar y sin saltarse el delta de contenido — ver `context-nav` §Resolución de índice y layout) al final de cualquier run en que haya escrito o editado al menos un archivo de `.project-context/` — no requiere instrucción explícita. `last_updated` es SOLO una fecha `YYYY-MM-DD`: reemplazar el valor anterior por la fecha actual, nunca concatenar, preservar el valor previo ni escribir texto narrativo del run.
 
 **Saltar el delta solo si:** el run NO modificó archivos del proyecto (ej. fast-path Explorador puro, pregunta resuelta sin tocar el repo). En ese caso el reporter ni siquiera se invoca.
 
@@ -58,7 +58,7 @@ La decisión de modo (delta-only vs delta+reporte) se indica en el prompt al inv
 El reporter tiene dos misiones según el modo:
 
 **Modo delta-only (caso por defecto si el run modificó archivos):**
-- Aplicar el delta a `.project-context/` (Core/*, Technical domain/*, NAVIGATOR)
+- Aplicar el delta a `.project-context/` (Core/*, Technical domain/* según layout detectado, índice raíz)
 - Nunca modificar código fuente
 - No escribir `last-run.md`
 
@@ -86,7 +86,7 @@ Antes de ejecutar cualquier modo, localizar `context-nav/update.md`. Esa skill e
 1. `~/.claude/skills/context-nav/update.md` (ubicación desplegada estándar)
 2. `skills/context-nav/update.md` relativo al repo activo — solo como fallback, para el caso en que se trabaje dentro del propio repo anvil
 
-- Si `update.md` **no se encuentra en ninguna de las dos ubicaciones** → DETENER, reportar al humano y **terminar sin escribir nada**: "Dependencia requerida ausente: `context-nav/update.md` no se encontró ni en `~/.claude/skills/context-nav/update.md` ni en `skills/context-nav/update.md`. El reporter no puede aplicar el delta a `.project-context/` sin la tabla de mapeo. Instalar/desplegar `context-nav` antes de reintentar." En este caso, **NUNCA** aplicar el delta manualmente sin la tabla de mapeo; **NUNCA** escribir narrativa del run en `last_updated` ni en ningún otro campo del `NAVIGATOR.md`; no improvisar ningún fallback: reportar y terminar.
+- Si `update.md` **no se encuentra en ninguna de las dos ubicaciones** → DETENER, reportar al humano y **terminar sin escribir nada**: "Dependencia requerida ausente: `context-nav/update.md` no se encontró ni en `~/.claude/skills/context-nav/update.md` ni en `skills/context-nav/update.md`. El reporter no puede aplicar el delta a `.project-context/` sin la tabla de mapeo. Instalar/desplegar `context-nav` antes de reintentar." En este caso, **NUNCA** aplicar el delta manualmente sin la tabla de mapeo; **NUNCA** escribir narrativa del run en `last_updated` ni en ningún otro campo del índice raíz (`NAVIGATOR.md` o `navigation.md`); no improvisar ningún fallback: reportar y terminar.
 - Si se encuentra en alguna de las dos ubicaciones → continuar con el modo correspondiente, leyendo `update.md` desde la ruta hallada.
 
 ### Modo delta-only
@@ -124,12 +124,12 @@ Si el humano no pasó el path (ej. run sin handoff porque no hubo implementació
 
 Esta es la responsabilidad **principal** del reporter desde la auditoría de permisos. Los archivos `.project-context/Core/workflows.md`, `.project-context/Core/coding-standards.md`, `.project-context/Technical domain/project.md`, `.project-context/Technical domain/domain.md`, `.project-context/Technical domain/glossary.md`, `.project-context/Technical domain/contracts.md`, `.project-context/Technical domain/dependencies.md`, `.project-context/Technical domain/risks.md` solo se modifican mediante el flujo de esta skill — nunca con ediciones ad-hoc fuera de ella. Quien tiene la skill cargada y sigue su tabla de mapeo ES el reporter a estos efectos y SÍ debe escribirlos: el developer que ejecuta la skill en su Paso final, o Claude en modo directo siguiendo el flujo, tienen permiso pleno de escritura sobre estos archivos. La restricción es contra ediciones manuales desordenadas fuera del flujo, no contra el agente que ejecuta la skill.
 
-Al final de cada run con archivos modificados, si `.project-context/NAVIGATOR.md` existe en el proyecto, aplicar un delta:
+Al final de cada run con archivos modificados, si existe el índice raíz de `.project-context/` (`NAVIGATOR.md` o `navigation.md`), aplicar un delta (las rutas `Core/` y `Technical domain/` se resuelven según el layout detectado, ver `context-nav` §Resolución de índice y layout):
 
 1. Leer el archivo `context-nav/update.md` desde la ruta resuelta en el Gate 0 (`~/.claude/skills/context-nav/update.md` o, como fallback, `skills/context-nav/update.md` relativo al repo activo) — define qué sección actualizar según archivos cambiados
 2. Mapear los archivos modificados a secciones de `.project-context/` usando la tabla de `update.md` (fuente de verdad única del mapeo)
 3. Aplicar edits puntuales — **nunca sobreescribir archivos completos**
-4. Actualizar `last_updated` en `.project-context/NAVIGATOR.md` **siempre** que el reporter haya escrito o editado al menos un archivo de `.project-context/` en este run. `last_updated` es SOLO una fecha `YYYY-MM-DD`: reemplazar el valor anterior por la fecha actual — nunca concatenar, nunca preservar el valor previo como "delta previo", nunca volcar narrativa del run en ese campo (el delta narrativo va a los archivos de dominio según la tabla de mapeo; el historial de runs va a `runs/`). No requiere instrucción explícita del humano. El reporter tiene permiso de `Edit[.project-context/NAVIGATOR.md]` precisamente para esto y es su responsabilidad por defecto. Si el run no tocó ningún archivo de `.project-context/`, no hay nada que actualizar
+4. Actualizar `last_updated` en el índice raíz **siempre** que el reporter haya escrito o editado al menos un archivo de `.project-context/` en este run. `last_updated` es SOLO una fecha `YYYY-MM-DD`: reemplazar el valor anterior por la fecha actual — nunca concatenar, nunca preservar el valor previo como "delta previo", nunca volcar narrativa del run en ese campo (el delta narrativo va a los archivos de dominio según la tabla de mapeo; el historial de runs va a `runs/`). No requiere instrucción explícita del humano. El reporter tiene permiso de `Edit[.project-context/NAVIGATOR.md]` (y del `navigation.md` raíz) precisamente para esto y es su responsabilidad por defecto. Excepción: si el índice es `navigation.md` y no tiene el campo `last_updated`, omitir este paso sin fallar (no agregar frontmatter ni campos nuevos) — el delta de contenido de los pasos 1-3 se aplica igual. Si el run no tocó ningún archivo de `.project-context/`, no hay nada que actualizar
 
 El humano debe incluir en el brief:
 ```
@@ -190,5 +190,5 @@ Comparación vs ejecución anterior: +X% / -X% (si disponible)
 - Si se generó `last-run.md`: indicar el path y bajo qué trigger se generó
 - Si se llamó `digest_from_handoff`: indicar el path del handoff procesado
 - Si se omitió `last-run.md`: indicar que el modo fue delta-only
-- Bloqueadores (si los hay) — ej. delta no aplicable porque faltó `.project-context/NAVIGATOR.md`
+- Bloqueadores (si los hay) — ej. delta no aplicable porque faltó el índice raíz (`NAVIGATOR.md` / `navigation.md`)
 - Si se agotó el presupuesto de edits (7): incluir la sección `## Items pendientes de documentar` con los archivos/secciones que quedaron sin actualizar y el motivo

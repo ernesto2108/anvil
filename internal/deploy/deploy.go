@@ -171,6 +171,7 @@ func DeployCommandsSymlink(cfg *config.App, targetDir string, ts *TargetStats) {
 
 	for _, e := range entries {
 		if e.IsDir() {
+			deployCommandsNamespace(cmdSrc, cmdsDst, e.Name(), include, exclude, ts)
 			continue
 		}
 		name := e.Name()
@@ -180,20 +181,82 @@ func DeployCommandsSymlink(cfg *config.App, targetDir string, ts *TargetStats) {
 			continue
 		}
 
-		src := filepath.Join(cmdSrc, name)
-		dst := filepath.Join(cmdsDst, name)
-
-		if fileutil.Exists(dst) && !fileutil.IsSymlink(dst) {
-			ts.Commands.Preserved++
-			continue
-		}
-
-		if err := fileutil.ForceSymlink(src, dst); err != nil {
-			output.Error("  symlink commands/%s: %s", name, err)
-			continue
-		}
-		ts.Commands.Deployed++
+		linkCommand(filepath.Join(cmdSrc, name), filepath.Join(cmdsDst, name), name, ts)
 	}
+}
+
+// deployCommandsNamespace links the files of a one-level namespace directory
+// (commands/<ns>/*) into a real directory <cmdsDst>/<ns>/.
+//
+// Filter semantics: items are matched as "<ns>/<file>" without .md (e.g.
+// "git/commit"). A bare namespace name ("git") in include allows the whole
+// namespace; in exclude it blocks the whole namespace.
+func deployCommandsNamespace(cmdSrc, cmdsDst, ns string, include, exclude []string, ts *TargetStats) {
+	nsSrc := filepath.Join(cmdSrc, ns)
+	nsDst := filepath.Join(cmdsDst, ns)
+
+	files, err := os.ReadDir(nsSrc)
+	if err != nil {
+		output.Error("  read commands/%s: %s", ns, err)
+		return
+	}
+
+	// A namespace destination that exists but is not a directory is user data.
+	if fileutil.Exists(nsDst) && !fileutil.IsDir(nsDst) {
+		ts.Commands.Preserved++
+		return
+	}
+	if err := os.MkdirAll(nsDst, 0o755); err != nil {
+		output.Error("  mkdir commands/%s: %s", ns, err)
+		return
+	}
+	// Drop stale anvil symlinks (renamed/deleted commands) inside the namespace.
+	cleanAnvilSymlinks(nsDst, cmdSrc)
+
+	nsIncluded := containsName(include, ns)
+	nsExcluded := containsName(exclude, ns)
+
+	for _, f := range files {
+		if f.IsDir() {
+			continue // only one namespace level is supported
+		}
+		name := ns + "/" + f.Name()
+
+		allowed := config.IsComponentAllowed(name, include, exclude)
+		if len(include) > 0 && nsIncluded {
+			allowed = true
+		}
+		if len(include) == 0 && nsExcluded {
+			allowed = false
+		}
+		if !allowed {
+			ts.Commands.Skipped++
+			continue
+		}
+
+		linkCommand(filepath.Join(nsSrc, f.Name()), filepath.Join(nsDst, f.Name()), name, ts)
+	}
+}
+
+func linkCommand(src, dst, name string, ts *TargetStats) {
+	if fileutil.Exists(dst) && !fileutil.IsSymlink(dst) {
+		ts.Commands.Preserved++
+		return
+	}
+	if err := fileutil.ForceSymlink(src, dst); err != nil {
+		output.Error("  symlink commands/%s: %s", name, err)
+		return
+	}
+	ts.Commands.Deployed++
+}
+
+func containsName(list []string, name string) bool {
+	for _, v := range list {
+		if v == name {
+			return true
+		}
+	}
+	return false
 }
 
 // cleanAnvilSymlinks removes symlinks in dst that point into srcBase (anvil repo).
