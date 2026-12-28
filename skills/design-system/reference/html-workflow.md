@@ -1,17 +1,19 @@
 # HTML Design Tool — Flujo de Trabajo del Design System
 
-Cómo construir diseño como **maqueta HTML navegable** (herramienta por defecto). No requiere servidor, build ni licencia: se abre con doble clic (`file://`). El diseño se separa en capas — tokens, componentes y pantallas — en archivos distintos; las pantallas se registran como datos, así que son fáciles de revisar, versionar y capturar.
+Cómo construir diseño como **prototipo HTML navegable por flujos** (herramienta por defecto). No requiere servidor, build ni licencia: se abre con doble clic (`file://`). El diseño se separa en capas — tokens, componentes y pantallas — en archivos distintos; las pantallas se registran como datos (`FLOWS`), así que son fáciles de revisar, versionar y capturar.
 
 ## Contenido
 
 - Ubicación y starter
 - Estructura de archivos
+- Modelo de flujos (`FLOWS`)
 - Mapeo desde el Design Spec
 - Reglas por archivo
+- Shell de la maqueta
 - Responsive (obligatorio)
 - Reglas de tokens
 - Validación y capturas
-- Auditoría de CTAs
+- Validador de navegación
 - Modo claro/oscuro y tema
 - Limitaciones
 
@@ -31,13 +33,38 @@ Cómo construir diseño como **maqueta HTML navegable** (herramienta por defecto
 |---|---|---|---|
 | `tokens.css` | Tokens | Única fuente de valores visuales en `:root` (color, tipografía, espaciado, radio, sombra, touch-min); tema (`body[data-theme]`) y modo oscuro (`body[data-mode="dark"]`). Solo custom properties | definir/mapear tokens |
 | `components.css` | Componentes | Base + clases de componentes mobile-first que solo consumen `var(--token)` + media queries `min-width` | agregar/variar componentes |
-| `components.js` | Componentes | Helpers (`btn`, `field`, `card`, `badge`, `page`, `ic`/`ICONS`…): una función por componente, devuelve HTML | agregar/variar componentes |
-| `screens.js` | Pantallas | `MOCK` (datos), `N` (notas), `GROUPS` (pantallas por journey: `{ id, label, r: () => html, n }`), `ALL` (índice plano), router, tema/modo, `auditCtas()` | agregar pantallas |
-| `index.html` | Shell | `<meta viewport>`, `<link>` a los CSS, estilos de la herramienta (selector, barra, notas, `?clean`), `<script src>` en orden | rutas relativas (casi nunca) |
+| `components.js` | Componentes | Helpers (`btn`, `go`, `field`, `card`, `badge`, `page`, `appShell`, `bc`, `dataTable`/`dataRow`, `searchBox`, `dropdown`, `empty`, `skeleton`, `alertBox`, `ic`/`ICONS`…): una función por componente, devuelve HTML | agregar/variar componentes |
+| `screens.js` | Pantallas | `MOCK` (datos), `N` (notas), `FLOWS` (journeys → pantallas → edges). Debajo de "Shell — NO EDITAR": índices, router, barra, Mapa, paleta, hotspots y validador | agregar pantallas y flujos |
+| `index.html` | Shell | `<meta viewport>`, `<link>` a los CSS, marcado y estilos de la barra/Mapa/paleta, `<script src>` en orden | rutas relativas (casi nunca) |
 
 **Orden de carga (obligatorio):** `tokens.css` → `components.css` → DOM → `components.js` → `screens.js`. Son scripts clásicos (no módulos ES): los módulos ES no cargan por `file://` por restricción de CORS del navegador. Las declaraciones top-level de `components.js` quedan visibles para `screens.js`.
 
-Dentro de `screens.js`, el router y `auditCtas()` están en la sección "NO EDITAR"; solo se tocan `MOCK` y `GROUPS`.
+Dentro de `screens.js` solo se tocan `MOCK` y `FLOWS`; la sección "Shell — NO EDITAR" es código del starter (ver "Shell de la maqueta").
+
+## Modelo de flujos (`FLOWS`)
+
+Una maqueta es un **conjunto de flujos**, no una lista de pantallas sueltas. `FLOWS` reemplaza al antiguo registro plano por grupos.
+
+```js
+const FLOWS = [
+  { id: 'auth', title: 'Acceso', steps: [
+    { id: 'login', label: '1-Login', states: ['default', 'error', 'loading'], next: ['lista', 'registro'],
+      r: (st) => page('Iniciar sesión', card(`…${btn('primary full', 'Entrar', { goto: 'lista' })}…`)),
+      n: N(['cambios'], ['supuestos'], ['pendientes']) },
+    …
+  ] },
+];
+```
+
+| Campo | Regla |
+|---|---|
+| `flow.id` / `flow.title` | Journey del Design Spec. `title` es el texto de la fila en el Mapa y el primer tramo del breadcrumb |
+| `step.id` | kebab-case, estable y **único en todo el archivo** (es el destino de `data-goto` y el hash `#id`) |
+| `step.label` | `N-Pantalla` (ej. `1-Login`). Criterio de orden único: el orden del flujo |
+| `step.states` | Estados navegables (`default` primero; `empty`, `error`, `loading` o los del Design Spec). Los estados NO son pantallas aparte: `r(st)` los renderiza y el selector de la barra los alterna. Dark no es estado (botón Modo) |
+| `step.next` | Edges: ids a los que puede ir. Cada edge necesita un elemento con `data-goto` en algún estado, y cada `data-goto` del contenido (salvo el menú, `data-nav`) debe estar en `next` |
+| `step.final` | `true` si el paso cierra el flujo a propósito (sin `next`) |
+| `step.n` | Notas (cambios, supuestos, pendientes) |
 
 ## Mapeo desde el Design Spec
 
@@ -46,19 +73,46 @@ Dentro de `screens.js`, el router y `auditCtas()` están en la sección "NO EDIT
 | Tokens / variables (`$token`) | Custom properties en `tokens.css` (`--color-primary`) |
 | Modos (light/dark) | Redefinir tokens semánticos bajo `body[data-mode="dark"]` en `tokens.css` |
 | Componentes | Helper en `components.js` + clase en `components.css`; variantes = parámetro/modificador de clase |
-| Pantallas (`"Journey / N-Pantalla"`) | Entrada en `GROUPS` de `screens.js` (grupo = Journey; `label` = `N-Pantalla`; `id` estable en kebab-case) |
-| Estados (loading/empty/error/expandido) | Una entrada de `GROUPS` por estado, o parámetro del `r()` |
+| Journey | Una entrada de `FLOWS` (`id`, `title`) |
+| Pantallas (`"Journey / N-Pantalla"`) | Un `step` dentro del flow (`label` = `N-Pantalla`; `id` estable en kebab-case) |
+| Estados (loading/empty/error/expandido) | Valores de `states` del step, renderizados por parámetro de `r(st)` |
+| Transiciones entre pantallas | `next` del step + `data-goto` real en el elemento (CTA, fila, menú, breadcrumb) |
 | Datos de ejemplo | `MOCK` en `screens.js` (contenido real del Design Spec) |
-| Notas, supuestos, pendientes | Campo `n` de la pantalla |
-| Navegación entre pantallas | `data-goto="<id>"` en el CTA (helper `btn(..., { goto })`) |
+| Notas, supuestos, pendientes | Campo `n` del step |
+| Navegación del producto (menú, avatar, campana) | `appShell(MOCK.nav, activo, …)` con `data-goto` por ítem; cada ítem apunta a una pantalla construida |
 
 ## Reglas por archivo
 
 - **Componente nuevo** → se agrega a `components.js` (+ `components.css`). **Nunca inline en `screens.js`**: ni markup repetido ni `<style>`/estilos de componente.
-- **Pantalla nueva** → solo se toca `screens.js`. Si necesita un componente que no existe: primero el componente, luego la pantalla (tokens → componentes → pantallas).
+- **Pantalla nueva** → solo se toca `screens.js` (step en su flow + `next`). Si necesita un componente que no existe: primero el componente, luego la pantalla (tokens → componentes → pantallas).
 - **Token nuevo** → solo `tokens.css`; `components.css` y `screens.js` jamás definen valores.
 - Si `existing_design_system: yes`: no se crea componente ni token que ya exista; se propone la adición faltante con aprobación.
 - `tokens.css` y los componentes son compartidos entre features: cambiar un token/componente existente afecta a las demás maquetas; explicar el alcance antes de tocarlos (Reglas de Iteración).
+
+## Shell de la maqueta
+
+La herramienta no navega por el humano: **la navegación es la del propio producto**. El shell solo aporta una barra delgada superior (~40px, sin sidebar de pantallas; el canvas ocupa todo el ancho).
+
+| Elemento de la barra | Qué hace |
+|---|---|
+| Breadcrumb | Ruta del flujo actual (`Flujo › Paso › Paso`), calculada por edges; cada tramo es clicable |
+| Selector de estado | Segmentado (Default / Vacío / Error / Loading…), solo si el paso declara más de un estado |
+| Anterior / Siguiente | Siguen los edges (`next`), no el orden de una lista. Atajos `←` / `→` |
+| Mapa (`M`) | Una fila por journey con miniaturas reales conectadas por flechas; clic abre la pantalla. Muestra el reporte del validador; el botón lleva un contador rojo si hay hallazgos |
+| Buscar (`Cmd/Ctrl+K`) | Paleta para saltar a cualquier pantalla por label, id o flujo (imprescindible con 30+) |
+| Hotspots (`H`) | Azul = clicable con destino · rojo = interactivo sin destino · punteado = inerte declarado |
+| Tema / Modo | Color primario alterno y claro/oscuro |
+
+**Navegación del producto (reglas de construcción):**
+
+- Todo elemento con destino lleva `data-goto="<id>"`: ítems del menú del producto, CTAs, filas de tabla → detalle, breadcrumbs, campana/avatar → panel/menú. El historial del navegador (hash `#id` o `#id:estado`) da el "atrás"; `data-back` lo invoca explícitamente.
+- Controles con estado (dropdown de filtro, buscador) funcionan con `MOCK` (`dropdown`, `searchBox`, `dataRow({ group, tag })`), no son decoración.
+- Cada ítem de menú y cada CTA principal tiene su pantalla construida, o se declara inerte con motivo: `data-inert="<motivo>"` (`btn(..., { inert: 'motivo' })`). `aria-disabled="true"` también es válido para deshabilitados.
+- El menú del producto (`data-nav`) cuenta para alcanzabilidad pero no exige edge en `next`.
+
+**Código del starter (no se reescribe):** el shell de `screens.js` ("Shell — NO EDITAR") y el marcado/estilos de `index.html` son del starter. El agente no los modifica al construir pantallas; un cambio al shell se propaga a las maquetas existentes (cada feature lleva su copia) y se declara como cambio de starter.
+
+**Tokens del shell:** usa solo tokens del sistema (`--color-*`, `--sp-*`, `--fs-*`, `--radius-*`, `--shadow-card`), de modo que respeta tema y modo oscuro. Sin hex sueltos. El prefijo `--shell-*` se reserva para medidas propias de la herramienta (alto de barra, miniatura), nunca para color.
 
 ## Responsive (obligatorio)
 
@@ -68,41 +122,63 @@ Todo diseño es responsive, sin excepción.
 - **Mobile-first:** el CSS base es el layout mobile; las media queries solo usan `min-width` para ampliar.
 - **Viewport meta** siempre presente (en `index.html`).
 - **Layout fluido:** `grid`/`flex` con `minmax`, `auto-fit`, `max-width`; sin anchos fijos en px para contenedores. Tablas anchas en contenedor con `overflow-x: auto`.
-- **Touch targets** `>= 44px` (`--touch-min`) en controles interactivos.
-- Una pantalla no está terminada hasta verificarla en los tres anchos. Si el comportamiento cambia por breakpoint (p. ej. sidebar → menú, tabla → tarjetas), documentarlo en el campo `n` de la pantalla.
-- Los CSS variables no funcionan dentro de `@media`: los valores de breakpoint se repiten literalmente en las media queries de `components.css` (y de `index.html` para la herramienta), declarados en un comentario junto a ellas (única excepción permitida a "sin valores sueltos"). Si cambian, cambiarlos en ambos sitios.
+- **Touch targets** `>= 44px` (`--touch-min`) en controles interactivos del producto.
+- Una pantalla no está terminada hasta verificarla en los tres anchos. Si el comportamiento cambia por breakpoint (p. ej. sidebar → menú, tabla → tarjetas), documentarlo en el campo `n` del step.
+- Los CSS variables no funcionan dentro de `@media`: los valores de breakpoint se repiten literalmente en las media queries de `components.css`, declarados en un comentario junto a ellas (única excepción permitida a "sin valores sueltos"). Si cambian, cambiarlos en ambos sitios.
 
 ## Reglas de tokens
 
 - Cada propiedad visual usa `var(--token)`. El equivalente de la regla "`$variable` en Pencil".
 - Nombrar semánticamente (`--color-primary`), no por valor.
-- Prohibido: hex, `px` de color/tipografía/espaciado/radio fuera de `tokens.css` (los estilos de herramienta de `index.html` con prefijo `--tool-` no son parte del diseño).
+- Prohibido: hex, `px` de color/tipografía/espaciado/radio fuera de `tokens.css`. Única excepción: las medidas `--shell-*` de la herramienta (`index.html`), que no son parte del diseño.
 - Sin dominio inventado: usar contenido real del Design Spec; si falta, pedirlo.
 
 ## Validación y capturas
 
-Con Chrome MCP (o el navegador disponible):
+Con Chrome MCP (o el navegador disponible), dos pasadas:
 
-1. Abrir `file://<ruta>/index.html?clean#<id>` (el `index.html` de `design_dir`) — `?clean` oculta selector, barra y notas; deja solo la pantalla.
-2. Redimensionar la ventana a 375, 768 y 1280 de ancho y capturar cada pantalla.
-3. Revisar: nada desbordado, sin scroll horizontal no intencional, jerarquía legible, contraste, estados. Comprobar también que no hay 404 de `tokens.css`/`components.*` (rutas relativas correctas).
-4. Si no hay navegador disponible: reportarlo explícitamente como validación pendiente; no declarar la pantalla verificada.
+**A. Pantallas (modo captura)**
 
-## Auditoría de CTAs
+1. Abrir `file://<ruta>/index.html?clean#<id>` (o `#<id>:<estado>`) — `?clean` oculta barra, Mapa, paleta y notas; deja solo la pantalla.
+2. Redimensionar la ventana a 375, 768 y 1280 de ancho y capturar cada pantalla y cada estado declarado.
+3. Revisar: nada desbordado, sin scroll horizontal no intencional, jerarquía legible, contraste, estados. Comprobar que no hay 404 de `tokens.css`/`components.*` (rutas relativas correctas).
 
-1. Enumerar todos los `data-goto` de las pantallas construidas.
-2. Cruzar cada destino contra los `id` de `ALL`. `screens.js` expone `auditCtas()` en consola, que devuelve `origen → destino` de los destinos inexistentes.
-3. Todo CTA cuyo destino no existe ni está inventariado como pendiente explícito es un **CTA huérfano** y va al reporte de cierre.
+**B. Shell y flujos (SIN `?clean`)** — `?clean` esconde el shell y nadie lo revisaría:
+
+1. Abrir `index.html#<id>` sin `?clean` y revisar la barra: breadcrumb correcto, selector de estados, Anterior/Siguiente siguiendo los edges, ancho completo del canvas.
+2. Abrir el Mapa: cada journey en su fila, miniaturas legibles, flechas coherentes, validador sin hallazgos (o hallazgos inventariados).
+3. Activar Hotspots (`H`) en las pantallas principales: nada en rojo salvo lo inventariado.
+4. Recorrer al menos un flujo completo con clics reales del producto (sin la barra): menú, CTA, fila → detalle, breadcrumb, atrás.
+
+Si no hay navegador disponible: reportarlo explícitamente como validación pendiente; no declarar la pantalla ni el flujo verificados.
+
+## Validador de navegación
+
+El shell incluye un validador que renderiza todas las pantallas en todos sus estados. Se ejecuta con `validate()` en consola y alimenta el reporte del Mapa. Reporta:
+
+| Hallazgo | Significa |
+|---|---|
+| `sin-destino` | botón/enlace sin `data-goto`, `data-back`, `data-toggle`/`data-pick` ni `data-inert` |
+| `inerte-sin-motivo` | `data-inert` vacío |
+| `destino-inexistente` | `data-goto` a un id que no existe (**CTA huérfano**) |
+| `edge-inexistente` / `edge-sin-elemento` | `next` apunta a un id inexistente, o no hay elemento clicable que lo implemente |
+| `clic-sin-edge` | `data-goto` que no está declarado en `next` (el Mapa mentiría) |
+| `inalcanzable` | pantalla a la que no se llega desde ningún flujo (primer paso de cada flow, edges y `data-goto`) |
+| `sin-salida` | paso sin `next` que no está marcado `final: true` |
+| `id-duplicado`, `render` | ids repetidos o `r()` que lanza error |
+
+Todo hallazgo sin resolver va al reporte de cierre (sección "CTAs huérfanos" y pendientes), salvo que el humano lo acepte como pendiente explícito.
 
 ## Modo claro/oscuro y tema
 
 - Modo oscuro: redefinir solo tokens semánticos bajo `body[data-mode="dark"]` en `tokens.css` (superficies elevadas más claras, no inversión).
 - Tema (color primario alterno): `body[data-theme="..."]` sobreescribiendo `--color-primary*` en `tokens.css`.
-- Ambos se alternan con los botones de la barra (router de `screens.js`).
+- Ambos se alternan con los botones de la barra (shell de `screens.js`).
 
 ## Limitaciones
 
 - No hay componentes "madre/instancia" nativos: la disciplina es un helper por componente; duplicar markup en pantallas es el anti-patrón equivalente.
 - Los íconos del starter son un set mínimo en `ICONS` (`components.js`); ampliar con el set del proyecto (documentar su nombre para los devs).
-- El router vive en `screens.js`: cada feature lleva su copia (no editable). Si cambia el router del starter, hay que propagarlo a las features existentes.
+- El shell vive en `screens.js`/`index.html`: cada feature lleva su copia (no editable). Si cambia el shell del starter, hay que propagarlo a las features existentes.
+- Las miniaturas del Mapa renderizan las pantallas reales: con muchas pantallas pesadas el Mapa tarda en abrir.
 - El HTML es referencia de diseño, no código de producto.

@@ -118,7 +118,7 @@ Lee el Design Spec inline para entender:
 
 #### Rama HTML (default)
 
-- Si los archivos ya existen en las rutas confirmadas → léelos (`tokens.css`, `components.js`, `screens.js` con `GROUPS`/`ALL`, `index.html`) y trabaja sobre ellos.
+- Si los archivos ya existen en las rutas confirmadas → léelos (`tokens.css`, `components.js`, `screens.js` con `FLOWS`, `index.html`) y trabaja sobre ellos.
 - Si no existen → copia `reference/html-starter/` (de `/design-system`) a esas rutas: `index.html` + `screens.js` → `design_dir`; `tokens.css` → `tokens_path`; `components.css` + `components.js` → `components_path`; ajusta las rutas relativas de `index.html`. Si el sistema compartido ya existe, no lo sobrescribas. Mapea los tokens (a los existentes si `existing_design_system: yes`).
 - Workflow completo: `reference/html-workflow.md` de `/design-system`.
 
@@ -146,10 +146,12 @@ Orden siempre: **variables → componentes → pantallas**, y cada pantalla **mo
 
 1. **Variables → `tokens.css`:** tokens como custom properties (los existentes, vía alias, si `existing_design_system: yes`). Breakpoints declarados en comentario junto a las media queries.
 2. **Componentes → `components.js` + `components.css`:** un helper por componente (`btn`, `card`, `field`…) + clases CSS que solo consumen `var(--token)`. Variantes = parámetros. Un componente nuevo se agrega SIEMPRE a estos archivos, nunca inline en las pantallas; prohibido duplicar markup entre pantallas. Si `existing_design_system: yes`, los helpers referencian/mapean la librería existente en vez de duplicarla.
-3. **Pantallas → entradas en `GROUPS` de `screens.js`:** `id` estable, grupo = Journey, `label` = `N-Pantalla`, notas en `n`, datos en `MOCK`. Al agregar pantallas solo se toca `screens.js` (salvo que falte un componente: primero ese). TODAS las pantallas del plan de ejecución, sin omitir (incluye estados expandidos/interactivos como entradas o parámetros del `r()`).
+3. **Pantallas → `FLOWS` de `screens.js` (flujos completos, no pantallas sueltas):** un flow por Journey; cada pantalla es un `step` con `id` estable y único, `label` = `N-Pantalla`, `states` (default/vacío/error/loading del Design Spec), `next` (edges), notas en `n`, datos en `MOCK`. Al agregar pantallas solo se toca `screens.js` (salvo que falte un componente: primero ese); el shell ("NO EDITAR") no se reescribe. TODAS las pantallas del plan de ejecución, sin omitir. Modelo y campos: "Modelo de flujos" en `reference/html-workflow.md`.
+   - **La navegación del producto es la navegación real:** usa `appShell` para el menú del producto; ítems de menú, CTAs, filas → detalle, breadcrumbs y campana/avatar llevan `data-goto`. Cada ítem de menú y cada CTA principal tiene su pantalla destino construida, o se declara inerte con motivo (`data-inert="motivo"`) e inventariada. Dropdown de filtro y buscador funcionan con `MOCK`. No dejes navegación decorativa.
+   - Declara edges (`next`) y estados al construir cada pantalla; cada edge con su `data-goto` real.
 4. **Guidelines → `reference/html.md`** de `/design-recipes` (recetas con layouts responsive por breakpoint). No hay `get_guidelines` en HTML.
-5. **Validación → screenshot** (Chrome MCP): abre `<design_dir>/index.html?clean#<id>` y captura cada pantalla a **375 / 768 / 1280** (o los breakpoints del sistema). Revisa desbordes, scroll horizontal no intencional, contraste y estados. Si no hay navegador disponible, repórtalo como validación pendiente — no declares la pantalla verificada.
-6. **Auditoría de CTAs (OBLIGATORIA):** enumera los `data-goto` de las pantallas y cruza los destinos contra los `id` de `ALL` (`screens.js` expone `auditCtas()`). Todo destino inexistente que no esté inventariado como pendiente explícito es un **CTA huérfano** → va a la sección "CTAs huérfanos" del cierre.
+5. **Validación → dos pasadas** (Chrome MCP; detalle en `reference/html-workflow.md`): (a) abre `<design_dir>/index.html?clean#<id>` (y `#<id>:<estado>`) y captura cada pantalla a **375 / 768 / 1280** (o los breakpoints del sistema): desbordes, scroll horizontal no intencional, contraste y estados; (b) abre SIN `?clean` y revisa el shell: barra, breadcrumb, selector de estados, Mapa, hotspots (`H`) y un recorrido del flujo con clics reales. `?clean` oculta el shell, por eso la pasada (b) es obligatoria. Si no hay navegador disponible, repórtalo como validación pendiente — no declares la pantalla ni el flujo verificados.
+6. **Validador de navegación (OBLIGATORIO):** ejecuta `validate()` (o abre el Mapa). Debe quedar en cero: interactivos sin `data-goto`/`data-inert`, `data-goto` a ids inexistentes, edges sin elemento o clics sin edge, pantallas inalcanzables y pasos sin salida que no sean `final`. Todo hallazgo sin resolver que no esté inventariado como pendiente explícito es un **CTA huérfano** → va a la sección "CTAs huérfanos" del cierre.
 7. **Regla `$variable` → `var(--token)`:** toda propiedad visual del Design Spec expresada como `$variable` se implementa como `var(--token)`; nunca hex ni px sueltos fuera de `tokens.css` (única excepción: los valores de breakpoint dentro de `@media`).
 
 #### Rama Pencil (opcional)
@@ -176,9 +178,11 @@ Antes de reportar, verifica (todas las herramientas):
 - [ ] Herramienta resuelta y `existing_design_system` declarados; si `yes`, no hay tokens/componentes paralelos
 - [ ] (HTML) Rutas confirmadas por el humano (`design_dir`, `components_path`, `tokens_path`) y archivos separados: tokens en `tokens.css`, componentes en `components.js`/`components.css`, pantallas solo en `screens.js` (ningún componente inline)
 - [ ] TODAS las pantallas del plan de ejecución construidas (o recorte listado y aceptado)
+- [ ] (HTML) Flujos completos: cada pantalla con `next` y `states` declarados; menú y CTAs del producto con `data-goto` (o `data-inert` con motivo); validador (`validate()`) en cero
+- [ ] (HTML) Shell revisado sin `?clean` (barra, Mapa, hotspots) además de las capturas con `?clean`
 - [ ] **Responsive:** cada pantalla con variantes/verificación mobile / tablet / desktop (HTML: capturas 375/768/1280; Pencil: frames por breakpoint)
 - [ ] Cada valor visual rastreable a un token
-- [ ] Auditoría de CTAs ejecutada (sección `CTAs huérfanos` lista)
+- [ ] Auditoría de CTAs ejecutada (HTML: `validate()`; sección `CTAs huérfanos` lista)
 
 Produce el output de cierre con las pantallas construidas, el path al artefacto (`.pen` / `.html`) y los pendientes.
 
@@ -204,7 +208,7 @@ Produce el output de cierre con las pantallas construidas, el path al artefacto 
 ## Integración con Herramienta de Diseño
 
 Flujos de trabajo específicos por herramienta (la herramienta resuelta por el Gate de Selección de `/design-project`):
-- **HTML (default)** → carga `reference/html-workflow.md` desde el skill `/design-system` (estructura, mapeo, responsive, capturas, auditoría de CTAs)
+- **HTML (default)** → carga `reference/html-workflow.md` desde el skill `/design-system` (estructura, modelo de flujos, shell de la maqueta, responsive, capturas, validador de navegación)
 - **Pencil (archivos .pen, opcional)** → solo si el MCP responde. Carga `reference/pencil-workflow.md` desde `/design-system` para patrones de sintaxis
 - **Figma (opcional)** → carga `reference/figma-workflow.md` desde el skill `/design-system`
 
@@ -222,7 +226,7 @@ Reglas:
 **Máx 150 palabras.** El artefacto de diseño (`.html` o `.pen`) es el primario — no repetir su contenido en el mensaje. El mensaje de cierre incluye:
 
 - Herramienta resuelta y `existing_design_system` (yes/no + fuente de verdad)
-- Pantallas construidas (lista corta — máx 5; si hay más, "+N más")
+- Flujos y pantallas construidas (lista corta — máx 5; si hay más, "+N más") y resultado del validador (hallazgos HTML)
 - Path al artefacto (`.pen` / `index.html` + rutas de `screens.js`, componentes y tokens) (si se construyó sobre uno existente o se creó nuevo)
 - **Responsive:** breakpoints usados y pantallas verificadas en mobile / tablet / desktop (o pendiente, con motivo)
 - **Sección obligatoria `CTAs huérfanos`** — resultado de la auditoría de navegación del Paso 4: lista `elemento → destino faltante`. Si no hay, escribir "Ninguno". Omitir la sección no es válido

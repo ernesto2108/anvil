@@ -48,7 +48,9 @@ Antes de construir CUALQUIER pantalla, deriva el **inventario de navegación** d
 
 **Regla dura:** nunca terminar un run con **CTAs huérfanos** — CTAs cuyo destino no está ni diseñado ni inventariado como pendiente explícito.
 
-Al nombrar frames, usa la convención de flujo `"Journey / N-Pantalla"` (ej. `"Auth / 1-Login"`, `"Auth / 2-Registro"`) — ver `reference/pencil-workflow.md` de `/design-system`. En HTML, el Journey es el grupo de `GROUPS` (en `screens.js`) y `N-Pantalla` el `label`.
+Al nombrar frames, usa la convención de flujo `"Journey / N-Pantalla"` (ej. `"Auth / 1-Login"`, `"Auth / 2-Registro"`) — ver `reference/pencil-workflow.md` de `/design-system`. En HTML, el Journey es un flow de `FLOWS` (en `screens.js`), cada pantalla un `step` y `N-Pantalla` su `label`.
+
+**Flujos, no pantallas sueltas (toda herramienta):** el inventario incluye las transiciones entre pantallas (edges: de qué pantalla se llega a cuál) y los estados de cada una (default / vacío / error / loading). Cada ítem de menú de navegación cuenta como CTA: su pantalla destino se construye o se inventaría. En HTML los edges son `next` + `data-goto` real, y lo interactivo sin destino se declara inerte con motivo (`data-inert`).
 
 ### Paso 1 — Construir Pantallas
 
@@ -64,7 +66,7 @@ Al nombrar frames, usa la convención de flujo `"Journey / N-Pantalla"` (ej. `"A
 
 Cada receta se construye mobile-first y se verifica en **mobile / tablet / desktop** (anchos 375 / 768 / 1280, o los breakpoints del sistema existente):
 
-- **HTML:** screenshots a esos anchos con `?clean#<id>` vía Chrome MCP; layouts por breakpoint en `reference/html.md`.
+- **HTML:** screenshots a esos anchos con `?clean#<id>` vía Chrome MCP; layouts por breakpoint en `reference/html.md`. La barra, el Mapa y los hotspots se revisan aparte, SIN `?clean` (ver `reference/html-workflow.md` de `/design-system`).
 - **Pencil / Figma:** un frame por breakpoint por pantalla (los frames mobile ya descritos en cada receta; agregar tablet).
 
 Una pantalla no está terminada sin sus variantes/verificación responsive.

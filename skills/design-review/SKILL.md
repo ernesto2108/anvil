@@ -76,6 +76,8 @@ No es un checkbox de opinión — se verifica contra el archivo:
 2. **Cruzar contra los frames top-level del `.pen`** — `snapshot_layout({maxDepth:0})`: ¿existe un frame destino para cada CTA? (la convención de nombres `"Journey / N-Pantalla"` facilita el cruce)
 3. **Reportar CTAs huérfanos** — tabla `frame → elemento → destino faltante` en el reporte
 
+**Maqueta HTML:** en lugar de `batch_get`/`snapshot_layout`, abrir la maqueta SIN `?clean`, ejecutar `validate()` (o abrir el Mapa) y activar Hotspots (`H`); los hallazgos `sin-destino`, `destino-inexistente`, `edge-sin-elemento`, `inalcanzable` y `sin-salida` equivalen a CTAs huérfanos o flujos rotos (`reference/html-workflow.md` de `/design-system`).
+
 Todo **CTA huérfano** se reporta con **severidad alta** y es **bloqueante para Completitud**: mientras existan huérfanos no inventariados como pendiente explícito aceptado por el usuario, la puntuación de Completitud no puede superar 2/5.
 
 ### Paso 3 — Generar Reporte

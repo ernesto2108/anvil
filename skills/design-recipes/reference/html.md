@@ -8,16 +8,19 @@ Implementación de las recetas de `SKILL.md` para la herramienta HTML (default).
 - **Helpers, no markup repetido** — todo patrón que aparece 2+ veces es un helper JS en `components.js` (`btn`, `card`, `field`, `badge`, `tableRow`…). Equivale a "componente + instancias". Un componente nuevo se agrega a `components.js`/`components.css`, nunca inline en `screens.js`.
 - **Tokens siempre** — `var(--token)`; nunca hex ni px sueltos fuera de `tokens.css`.
 - **Mobile-first** — escribir el layout mobile en el CSS base de `components.css` y ampliar con `@media (min-width: …)`.
-- **Una entrada de `GROUPS` por pantalla/estado** (en `screens.js`) — `id` kebab-case estable; label con convención `"N-Pantalla"` dentro del grupo (grupo = Journey).
+- **Un `step` de `FLOWS` por pantalla** (en `screens.js`) — `id` kebab-case estable y único; `label` con convención `"N-Pantalla"`; el flow es el Journey. Los estados (vacío/error/loading) son `states` del mismo step, no pantallas aparte.
+- **La navegación del producto es la navegación real** — menú, CTAs, filas → detalle, breadcrumbs, campana/avatar llevan `data-goto`; edges declarados en `next`.
 
 ## Construir una pantalla
 
 1. Verifica que los helpers que necesitas existen en `components.js`; si falta uno, créalo primero en `components.js` (+ `components.css`) (tokens → componentes → pantallas).
-2. En `screens.js`, escribe `r: () => page(titulo, contenido)` usando solo helpers y clases del sistema.
-3. CTAs con `data-goto="<id destino>"` (helper `btn(..., { goto })`).
-4. Completa `n: N(cambios, supuestos, pendientes)`.
-5. Navega a `?clean#<id>` y captura en 375 / 768 / 1280 (Chrome MCP). Corrige antes de pasar a la siguiente.
-6. Copia, no reconstruyas: variantes (estados, dark) = otra entrada que reutiliza el mismo helper con otros parámetros.
+2. En `screens.js`, agrega el step a su flow: `{ id, label, states, next, r: (st) => page(titulo, contenido) }` usando solo helpers y clases del sistema. Pantallas dentro de la app envueltas en `shell(activo, …)` (menú del producto con `data-goto`).
+3. CTAs con `data-goto="<id destino>"` (helper `btn(..., { goto })`, `go(texto, id)`, `dataRow(..., { goto })`, `bc([...])`). Cada destino aparece en `next`. Lo que no lleva a ningún lado: `{ inert: 'motivo' }`.
+4. Estados declarados en `states` y renderizados por `r(st)`; dropdown de filtro y buscador con `dropdown`/`searchBox`/`dataRow({ group, tag })` funcionando con `MOCK`.
+5. Completa `n: N(cambios, supuestos, pendientes)`.
+6. Navega a `?clean#<id>` (y `#<id>:<estado>`) y captura en 375 / 768 / 1280 (Chrome MCP). Corrige antes de pasar a la siguiente.
+7. Al terminar el flujo: abre SIN `?clean`, revisa barra y Mapa, ejecuta `validate()` y recorre el flujo con clics.
+8. Copia, no reconstruyas: variantes (estados) = valor de `states` que reutiliza el mismo helper con otros parámetros; dark = botón Modo.
 
 ## Layouts responsive por receta
 
@@ -34,8 +37,8 @@ Para app nativa (iOS/Android), el HTML solo sirve como maqueta del flujo: usar l
 
 ## Estados interactivos
 
-- Dropdown/menú/modal/acordeón: construir el estado abierto como pantalla propia (o parámetro del `r()`), no solo el cerrado.
-- Loading = skeleton con clase del sistema; empty/error con helpers `empty()`/`alertBox()` si el proyecto los define.
+- Dropdown/menú/modal/acordeón: construir el estado abierto como estado del step (`states`, parámetro del `r()`), no solo el cerrado. Dropdown de filtro y buscador con estado real (`dropdown`, `searchBox`).
+- Loading = `skeleton()`; empty = `empty()`; error = `alertBox()` (helpers del starter; si el proyecto ya tiene equivalentes, mapearlos).
 
 ## Modo oscuro
 
@@ -51,5 +54,9 @@ Redefinir tokens semánticos en `body[data-mode="dark"]` (en `tokens.css`); veri
 | Ancho fijo en px en contenedores | `max-width` + layout fluido |
 | Pantalla sin verificar en 375/768/1280 | Capturar y revisar los tres anchos |
 | CTA con `data-goto` a un id inexistente | Diseñar la pantalla o inventariarla como pendiente |
+| Menú o CTA sin `data-goto` ni `data-inert` (pantalla suelta) | Conectarlo a su pantalla destino, o `data-inert="motivo"` |
+| Dos navegaciones (la de la herramienta y una decorativa del producto) | La del producto es la real: `data-goto` en cada ítem |
+| `data-goto` que no está en `next` (o `next` sin elemento clicable) | Alinear edges y clics; revisar `validate()` |
+| Revisar el shell solo con `?clean` | Revisar barra, Mapa y hotspots sin `?clean` |
 | Sin `<meta viewport>` | Restaurarla |
 | Tokens paralelos cuando ya existe sistema | Mapear a los tokens existentes |

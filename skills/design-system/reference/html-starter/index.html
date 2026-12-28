@@ -3,12 +3,16 @@
   STARTER DE MAQUETA HTML — entrada (shell de la herramienta). Genérico, sin dependencias, sin dominio.
   Funciona abriendo el archivo directo (file://): sin servidor ni build, scripts clásicos (sin módulos ES).
 
+  Modelo: la maqueta es un PROTOTIPO NAVEGABLE POR FLUJOS. La navegación principal es la del propio producto
+  (data-goto en menú, CTAs, filas, breadcrumbs). La herramienta solo aporta una barra delgada superior:
+  breadcrumb del flujo, selector de estado, Mapa, Cmd/Ctrl+K, Hotspots (H), Tema y Modo. Sin sidebar de pantallas.
+
   Archivos y responsabilidad:
-    tokens.css      valores visuales (custom properties, tema, modo oscuro)       — compartido
-    components.css  estilos de componentes + base + breakpoints                   — compartido
-    components.js   helpers de componentes (btn, field, card, badge, page, iconos) — compartido
-    screens.js      mocks, GROUPS/ALL (pantallas) y router                        — por feature
-    index.html      este archivo: shell de la herramienta (selector, barra, notas)
+    tokens.css      valores visuales (custom properties, tema, modo oscuro)                — compartido
+    components.css  estilos de componentes + base + breakpoints                            — compartido
+    components.js   helpers de componentes (btn, field, appShell, dataTable, dropdown…)    — compartido
+    screens.js      MOCK, FLOWS (flujos → pasos → edges) + shell/router/validador          — por feature
+    index.html      este archivo: marcado y estilos de la barra, Mapa y paleta             — por feature
 
   Rutas: por defecto asumen design/<feature>/index.html y el sistema compartido en design/_system/.
   Si el Gate de Ubicación de Artefactos eligió otras rutas, ajustar SOLO las rutas relativas de abajo.
@@ -16,8 +20,12 @@
   ORDEN DE CARGA (no cambiar): tokens.css → components.css → (DOM) → components.js → screens.js.
   screens.js usa los helpers de components.js y los elementos del DOM, por eso va al final.
 
-  Modo captura: abrir con ?clean#<id> oculta la herramienta y deja solo la pantalla.
-  Auditoría de CTAs: en consola, auditCtas() lista los data-goto sin pantalla destino.
+  Estilos del shell: solo tokens del sistema (--color-*, --sp-*, --fs-*, --radius-*). Prefijo --shell-* únicamente
+  para medidas propias de la herramienta (nunca color). Prohibido hex suelto aquí.
+
+  Modo captura: ?clean#<id> oculta la herramienta y deja solo la pantalla (para capturas responsive).
+  Revisión del shell (barra, Mapa, paleta, hotspots): abrir SIN ?clean.
+  Validador: validate() en consola, o el contador en el botón "Mapa".
 -->
 <html lang="es">
 <head>
@@ -27,58 +35,113 @@
 <link rel="stylesheet" href="../_system/tokens.css">
 <link rel="stylesheet" href="../_system/components.css">
 <style>
-  /* ===== Herramienta (selector de pantallas) — NO forma parte del diseño ni de los tokens ===== */
-  :root { --tool-bg: #111827; --tool-text: #d1d5db; --tool-hover: #1f2937; --tool-active: #2563eb; --tool-on: #ffffff; }
+  /* ===== Herramienta (barra, Mapa, paleta) — NO forma parte del diseño ===== */
+  :root { --shell-h: 40px; --shell-ctl: 28px; --shell-thumb-w: 168px; --shell-thumb-h: 112px; }
+  [hidden] { display: none !important; }
 
-  .tool { display: flex; flex-direction: column; min-height: 100vh; }
-  .side { background: var(--tool-bg); color: var(--tool-text); padding: var(--sp-3); max-height: 34vh; overflow-y: auto; }
-  .side h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); color: var(--tool-on); }
-  .grp { margin-top: var(--sp-3); }
-  .grp > h2 { font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; margin: 0 0 var(--sp-1); opacity: .7; }
-  .scr { display: block; width: 100%; text-align: left; padding: var(--sp-2); border: 0; background: transparent; color: inherit; border-radius: var(--radius-sm); min-height: var(--touch-min); }
-  .scr:hover { background: var(--tool-hover); }
-  .scr[aria-current="page"] { background: var(--tool-active); color: var(--tool-on); font-weight: var(--fw-semibold); }
-  .stage { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
-  .bar h2 { margin: 0; font-size: var(--fs-lg); }
+  .bar { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); min-height: var(--shell-h); padding: var(--sp-1) var(--sp-3); background: var(--color-surface); border-bottom: 1px solid var(--color-border); font-size: var(--fs-sm); }
+  .bar .brand { font-size: var(--fs-sm); color: var(--color-muted); }
   .bar .sp { flex: 1; }
-  .nav-btn { border: 1px solid var(--color-border); background: var(--color-surface); border-radius: var(--radius-sm); padding: var(--sp-1) var(--sp-3); min-height: 36px; }
-  .scroll { flex: 1; padding: var(--sp-4); overflow: auto; }
-  .notes { margin: 0 0 var(--sp-3); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--sp-2) var(--sp-4); font-size: var(--fs-sm); }
+  .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); min-width: 0; }
+  .crumbs .c { border: 0; background: transparent; padding: 0 var(--sp-1); color: var(--color-muted); }
+  .crumbs .c:hover { color: var(--color-text); text-decoration: underline; }
+  .crumbs b { padding: 0 var(--sp-1); }
+  .crumbs .sep { color: var(--color-muted); }
+  .seg { display: inline-flex; border: 1px solid var(--color-border); border-radius: var(--radius-sm); overflow: hidden; }
+  .seg button { border: 0; background: transparent; height: var(--shell-ctl); padding: 0 var(--sp-3); font-size: var(--fs-sm); }
+  .seg button[aria-pressed="true"] { background: var(--color-primary); color: var(--color-primary-contrast); font-weight: var(--fw-semibold); }
+  .tb { height: var(--shell-ctl); padding: 0 var(--sp-2); border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: transparent; font-size: var(--fs-sm); }
+  .tb:hover:not(:disabled) { background: var(--color-primary-soft); }
+  .tb:disabled { opacity: .45; cursor: default; }
+  .tb[aria-pressed="true"] { background: var(--color-primary); color: var(--color-primary-contrast); }
+  .tb .n { display: inline-block; min-width: var(--sp-4); margin-left: var(--sp-1); border-radius: var(--radius-pill); background: var(--color-danger); color: var(--color-primary-contrast); font-size: var(--fs-xs); font-weight: var(--fw-bold); text-align: center; }
+  .legend { font-size: var(--fs-xs); color: var(--color-muted); }
+
+  #canvas { min-height: calc(100vh - var(--shell-h)); }
+  .notes { margin: var(--sp-4); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--sp-2) var(--sp-4); font-size: var(--fs-sm); }
   .notes summary { cursor: pointer; font-weight: var(--fw-bold); }
   .notes .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-3); margin-top: var(--sp-2); }
   .notes h4 { margin: 0 0 var(--sp-1); font-size: var(--fs-xs); text-transform: uppercase; color: var(--color-muted); }
   .notes ul { margin: 0; padding-left: 18px; }
-  body.clean .side, body.clean .bar, body.clean .notes { display: none !important; }
-  body.clean .tool, body.clean .stage, body.clean .scroll { display: block !important; min-height: 0 !important; padding: 0 !important; overflow: visible !important; }
 
-  /* Breakpoint desktop de la herramienta (mismo valor que components.css): 1024px */
-  @media (min-width: 1024px) {
-    .tool { display: grid; grid-template-columns: 280px 1fr; height: 100vh; }
-    .side { max-height: none; }
-    .stage { height: 100vh; }
-  }
+  /* Mapa: una fila por journey, miniaturas conectadas por flechas */
+  #map { position: fixed; inset: var(--shell-h) 0 0 0; z-index: 20; overflow: auto; padding: var(--sp-6); background: var(--color-bg); }
+  #map h2 { margin: 0 0 var(--sp-3); font-size: var(--fs-xl); }
+  #map h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-lg); }
+  .issues { margin-bottom: var(--sp-6); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); font-size: var(--fs-sm); }
+  .issues.bad { border-color: var(--color-danger); }
+  .issues ul { margin: 0; padding-left: 18px; }
+  .issues .ok { margin: 0; color: var(--color-success); }
+  .mrow { margin-bottom: var(--sp-6); }
+  .mflow { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-2); }
+  .mnode { width: var(--shell-thumb-w); }
+  .mthumb { position: relative; width: var(--shell-thumb-w); height: var(--shell-thumb-h); overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg); cursor: pointer; }
+  .mthumb:hover, .mthumb:focus-visible { outline: 2px solid var(--color-primary); }
+  /* Miniatura = pantalla real a 1200x800 escalada 0.14 (1200*0.14 = 168, 800*0.14 = 112) */
+  .mthumb-in { width: 1200px; height: 800px; transform: scale(.14); transform-origin: 0 0; pointer-events: none; }
+  .mlabel { margin-top: var(--sp-1); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+  .mlabel small { display: block; font-weight: var(--fw-regular); color: var(--color-muted); }
+  .medges { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-top: var(--sp-1); }
+  .chip { border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); padding: 0 var(--sp-2); font-size: var(--fs-xs); }
+  .chip:hover { border-color: var(--color-primary); }
+  .marrow { align-self: center; height: var(--shell-thumb-h); display: flex; align-items: center; color: var(--color-muted); font-size: var(--fs-xl); }
+
+  /* Paleta Cmd/Ctrl+K */
+  #pal { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-start; justify-content: center; padding-top: var(--sp-8); background: color-mix(in srgb, var(--color-text) 40%, transparent); }
+  .pal-box { width: min(560px, calc(100vw - var(--sp-6))); background: var(--color-surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); overflow: hidden; }
+  #palIn { width: 100%; border: 0; border-bottom: 1px solid var(--color-border); padding: var(--sp-3) var(--sp-4); background: transparent; color: var(--color-text); font: inherit; outline: none; }
+  #palList { max-height: 50vh; overflow: auto; }
+  .pal-item { display: flex; justify-content: space-between; gap: var(--sp-3); width: 100%; border: 0; background: transparent; padding: var(--sp-2) var(--sp-4); text-align: left; }
+  .pal-item small { color: var(--color-muted); }
+  .pal-item[aria-selected="true"] { background: var(--color-primary-soft); }
+  .pal-empty { margin: 0; padding: var(--sp-3) var(--sp-4); color: var(--color-muted); }
+
+  #toast { position: fixed; left: 50%; bottom: var(--sp-6); transform: translateX(-50%); z-index: 50; padding: var(--sp-2) var(--sp-4); border-radius: var(--radius-md); background: var(--color-danger); color: var(--color-primary-contrast); font-size: var(--fs-sm); }
+
+  /* Hotspots (tecla H): azul = tiene destino · rojo = interactivo sin destino · punteado = inerte declarado */
+  body.hot:not(.clean) #canvas :is([data-goto], [data-back], [data-toggle], [data-pick]) { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  body.hot:not(.clean) #canvas [data-inert] { outline: 2px dashed var(--color-muted); outline-offset: 2px; }
+  body.hot:not(.clean) #canvas .hs-bad { outline: 2px solid var(--color-danger); outline-offset: 2px; background: color-mix(in srgb, var(--color-danger) 18%, transparent); }
+
+  /* Modo captura */
+  body.clean .bar, body.clean #map, body.clean #pal, body.clean #toast, body.clean .notes { display: none !important; }
+  body.clean #canvas { min-height: 0; }
 </style>
 </head>
 <body>
 <script>if (/clean/.test(location.search)) document.body.classList.add("clean");</script>
-<div class="tool">
-  <nav class="side" aria-label="Pantallas de la maqueta" id="side"></nav>
-  <div class="stage">
-    <div class="bar">
-      <h2 id="scrTitle"></h2><span id="scrBadge"></span>
-      <span class="sp"></span>
-      <button class="nav-btn" id="themeBtn" type="button">Tema: A</button>
-      <button class="nav-btn" id="modeBtn" type="button">Modo: claro</button>
-      <button class="nav-btn" id="prev" type="button">← Anterior</button>
-      <button class="nav-btn" id="next" type="button">Siguiente →</button>
-    </div>
-    <div class="scroll" id="scroll">
-      <details class="notes" id="notes" open></details>
-      <div id="canvas"></div>
-    </div>
+
+<header class="bar" id="bar">
+  <strong class="brand">Maqueta</strong>
+  <nav class="crumbs" id="crumbs" aria-label="Flujo actual"></nav>
+  <div class="seg" id="seg" role="group" aria-label="Estado de la pantalla" hidden></div>
+  <span class="sp"></span>
+  <span class="legend" id="legend" hidden>azul: con destino · rojo: sin destino · punteado: inerte</span>
+  <button class="tb" id="prev" type="button">← Anterior</button>
+  <button class="tb" id="next" type="button">Siguiente →</button>
+  <button class="tb" id="mapBtn" type="button" aria-pressed="false">Mapa<span class="n" id="mapBadge" hidden></span></button>
+  <button class="tb" id="kBtn" type="button" title="Buscar pantalla (Cmd/Ctrl+K)">Buscar ⌘K</button>
+  <button class="tb" id="hotBtn" type="button" aria-pressed="false" title="Resaltar lo clicable (H)">Hotspots</button>
+  <button class="tb" id="themeBtn" type="button">Tema: A</button>
+  <button class="tb" id="modeBtn" type="button">Modo: claro</button>
+</header>
+
+<main id="canvas"></main>
+<details class="notes" id="notes"></details>
+
+<section id="map" aria-label="Mapa de flujos" hidden>
+  <div class="issues" id="mapIssues"></div>
+  <h2>Mapa de flujos</h2>
+  <div id="mapRows"></div>
+</section>
+
+<div id="pal" role="dialog" aria-label="Buscar pantalla" hidden>
+  <div class="pal-box">
+    <input id="palIn" type="text" placeholder="Buscar pantalla o flujo…" autocomplete="off">
+    <div id="palList" role="listbox"></div>
   </div>
 </div>
+<div id="toast" role="status" hidden></div>
 
 <script src="../_system/components.js"></script>
 <script src="screens.js"></script>
