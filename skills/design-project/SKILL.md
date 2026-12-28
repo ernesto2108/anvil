@@ -128,9 +128,9 @@ Si el usuario elige un repo sin artefacto de diseño:
 
 ### Si es HTML:
 
-1. Leer los archivos: `tokens.css` (tokens y breakpoints), `components.js` (helpers) y `screens.js` (`GROUPS`, pantallas por grupo), más el `index.html` de entrada.
-2. Listar pantallas (`id`, `label`, grupo) y helpers/componentes existentes.
-3. Si el navegador está disponible (Chrome MCP), abrir `index.html?clean#<id>` para ver el estado actual de la pantalla pedida.
+1. Leer los archivos: `tokens.css` (tokens y breakpoints), `components.js` (helpers) y `screens.js` (`FLOWS`: journeys → pantallas → edges), más el `index.html` de entrada.
+2. Listar flujos y pantallas (`id`, `label`, flow, `states`, `next`) y helpers/componentes existentes.
+3. Si el navegador está disponible (Chrome MCP), abrir `index.html#<id>` (sin `?clean`, para ver también barra y Mapa) o `?clean#<id>` (solo la pantalla) para ver el estado actual de la pantalla pedida.
 
 ### Si es Pencil (archivo .pen, MCP disponible):
 
@@ -158,7 +158,7 @@ Breakpoints: 600 / 1024 (del sistema existente)
 Estado actual:
 - Tokens: 45 definidos (colores, tipografia, spacing)
 - Componentes/helpers: 12 (btn, card, field, ...)
-- Pantallas: 6 (verificadas responsive: 4/6)
+- Flujos: 2 · Pantallas: 6 (verificadas responsive: 4/6) · Validador: 0 hallazgos
 - Pendiente: variantes tablet de pantallas 5 y 6
 
 Listo para trabajar. Usa /design-system para modificar tokens/componentes
@@ -180,7 +180,7 @@ Solo si la herramienta resuelta es Pencil, después de presentar el estado verif
 3. Si los frames están desorganizados, preguntar: "El canvas esta un poco desordenado, quieres que lo organice?"
 4. Nunca reorganizar sin preguntar primero
 
-En HTML la organización equivalente es el orden de `GROUPS` (journey en orden de flujo).
+En HTML la organización equivalente es el orden de `FLOWS` (un flow por journey, pasos en orden de flujo) y el Mapa de la barra.
 
 ## Reglas
 

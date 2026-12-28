@@ -73,7 +73,7 @@ Usar el template de `output-template.md` — incluir solo las secciones para los
 
 ## Paso 5: Bootstrap de Context Navigator (modo deep o primer scan)
 
-Si se ejecuta en `mode: deep` O si `.project-context/NAVIGATOR.md` no existe en el proyecto:
+Si se ejecuta en `mode: deep` O si no existe el índice raíz de `.project-context/` (`NAVIGATOR.md` o `navigation.md`, ver `context-nav` §Resolución de índice y layout):
 
 1. Cargar `skills/context-nav/bootstrap.md` — define las firmas de código a buscar por stack
 2. Ejecutar los greps de inferencia de patrones del bootstrap (Paso 2 del bootstrap)
@@ -81,9 +81,9 @@ Si se ejecuta en `mode: deep` O si `.project-context/NAVIGATOR.md` no existe en 
 4. Detectar bounded contexts desde estructura de directorios (Paso 4 del bootstrap)
 5. Ejecutar detección SOLID (Paso 5 del bootstrap)
 6. Escribir todos los archivos en `.project-context/` usando los templates de `skills/context-nav/templates/`
-7. Marcar `coverage: bootstrap` en `.project-context/NAVIGATOR.md`
+7. Marcar `coverage: bootstrap` en el índice raíz (solo si es `NAVIGATOR.md`; en un índice alterno sin metadatos, omitir)
 
-**Si `.project-context/NAVIGATOR.md` ya existe con `coverage: bootstrap` o superior** y el diff con el último commit es < 3 días: saltar el Paso 5 — el contexto está fresco.
+**Si el índice raíz ya existe con `coverage: bootstrap` o superior** (un índice alterno sin `coverage` cuenta como contexto existente; en `mode: deep` se enriquece el layout detectado, sin renombrar el índice ni migrar carpetas) y el diff con el último commit es < 3 días: saltar el Paso 5 — el contexto está fresco.
 
 ## Checklist de Acciones
 

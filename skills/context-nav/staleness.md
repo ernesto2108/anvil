@@ -6,11 +6,11 @@
 # Fecha del último cambio en código fuente
 git log -1 --format=%ci -- internal/ src/ lib/ cmd/ pkg/ 2>/dev/null
 
-# Fecha registrada en NAVIGATOR.md
-grep "last_updated:" .project-context/NAVIGATOR.md
+# Fecha registrada en el índice raíz (NAVIGATOR.md o navigation.md)
+grep "last_updated:" .project-context/NAVIGATOR.md .project-context/navigation.md 2>/dev/null
 ```
 
-Calcular la diferencia en días entre ambas fechas.
+Calcular la diferencia en días entre ambas fechas. Si el índice raíz no tiene `last_updated` (típico de `navigation.md`): estado "sin metadato, no evaluable" — advertencia en una línea, nunca bloqueo.
 
 ## Niveles
 
@@ -54,7 +54,7 @@ Esto evita que un dominio stale bloquee el trabajo o fuerce un re-scan completo.
 
 ## Coverage tracking
 
-NAVIGATOR.md registra el nivel de cobertura:
+El índice raíz registra el nivel de cobertura (si no tiene `coverage`, tratarlo como desconocido):
 
 | Valor | Significado |
 |-------|-------------|

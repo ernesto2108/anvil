@@ -8,8 +8,9 @@
       (p. ej. --color-primary: var(--<token-existente>);) o enlazar el CSS existente en index.html.
     - Mantener los nombres que consume components.css, para no tocar los componentes.
 
-  Breakpoints (no pueden ser variables dentro de @media; se repiten literalmente en components.css
-  e index.html): tablet 600px · desktop 1024px. Si el sistema existente declara otros, reemplazarlos allí.
+  Breakpoints (no pueden ser variables dentro de @media; se repiten literalmente en components.css):
+  tablet 600px · desktop 1024px. El shell de la herramienta (index.html) consume estos mismos tokens
+  (--color-*, --sp-*, --fs-*, --radius-*) y no define colores propios. Si el sistema existente declara otros, reemplazarlos allí.
 */
 :root {
   /* color */

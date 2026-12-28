@@ -349,7 +349,7 @@ Usar los templates en `templates/`. Escribir en este orden:
 12. `decisions/NNN-slug.md` — solo los que tienen evidencia del Paso 6
 13. `Core/navigation.md` — índice de Core
 14. `Technical domain/navigation.md` — índice de Technical domain
-15. `NAVIGATOR.md` — al final, con el índice general
+15. `NAVIGATOR.md` — al final, con el índice general (el bootstrap siempre crea el layout estándar; un repo que ya tiene `navigation.md` raíz no es bootstrap)
 
 Marcar `coverage: bootstrap` en NAVIGATOR.md.
 

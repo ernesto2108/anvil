@@ -227,6 +227,7 @@ Antes de especificar CUALQUIER componente en el Design Spec:
 4. **Cobertura de modo:** Si light+dark → AMBOS modos deben mostrarse para al menos: pantallas de auth, dashboard principal, una pantalla de detalle y dashboard mobile
 5. **Ubicación del toggle de tema:** ¿DÓNDE cambia el usuario de modo? Diseña el elemento UI específico (¿toggle en nav? ¿switch en settings? ¿ítem de menú?)
 6. **Menú de usuario:** ¿DÓNDE ve el usuario perfil/settings/logout? Diseña ambas versiones: desktop (dropdown) y mobile (en menú hamburguesa)
+7. **Flujos completos:** las pantallas se agrupan en journeys con sus transiciones (de qué pantalla se llega a cuál) y los estados de cada una (default / vacío / error / loading). Cada ítem del menú de navegación del producto tiene su pantalla destino en el inventario. El `design-spec.md` lista por journey: pantallas en orden de flujo (`N-Pantalla`), edges y estados — es el insumo de `FLOWS` para `designer-visual`
 
 Produce una tabla de validación al final de design-spec.md:
 

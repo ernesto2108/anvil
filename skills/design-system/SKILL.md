@@ -360,6 +360,7 @@ Adicionalmente, si este paso define o modifica tokens (colores, tipografía, esp
 | Maqueta HTML en un solo archivo (tokens + componentes + pantallas mezclados) | error | Separar: `tokens.css`, `components.css`/`components.js`, `screens.js` (starter `reference/html-starter/`) |
 | Componente o estilos de componente definidos inline en `screens.js` | error | Agregarlo a `components.js` (+ `components.css`) y usar el helper |
 | Crear/escribir archivos HTML sin confirmar ubicación con el humano | error | Resolver el Gate de Ubicación de Artefactos de `/design-project` primero |
+| Maqueta HTML con pantallas sueltas: menú/CTAs/filas sin `data-goto` o pantallas sin edges (`next`) | error | Declarar `FLOWS` con edges y estados; todo interactivo con `data-goto` o `data-inert="motivo"` (ver "Shell de la maqueta" en `reference/html-workflow.md`) |
 
 ## Limitaciones de Herramienta (Pencil — solo si la herramienta resuelta es Pencil)
 
@@ -381,7 +382,7 @@ Para wrapping de texto, armonía de grilla, limitaciones de i18n y otras restric
 | Diseñando pantallas móviles / plataforma `mobile` o `both` (app nativa) | `reference/mobile-patterns.md` |
 | Generando o combinando colores, verificando contraste | `reference/color-craft.md` |
 | Sin referencias del dominio / anclando dirección visual | `reference/domain-styles.md` |
-| **HTML (default)** — tokens, componentes, pantallas (`GROUPS`) en archivos separados, responsive, capturas | `reference/html-workflow.md` (+ plantilla `reference/html-starter/`: `index.html`, `tokens.css`, `components.css`, `components.js`, `screens.js`) |
+| **HTML (default)** — prototipo navegable por flujos (`FLOWS`: journeys → pantallas → edges), tokens/componentes/pantallas en archivos separados, shell de la maqueta, responsive, capturas | `reference/html-workflow.md` (+ plantilla `reference/html-starter/`: `index.html`, `tokens.css`, `components.css`, `components.js`, `screens.js`) |
 | **Pencil (opcional)** — variables, componentes, instancias | `reference/pencil-workflow.md` |
 | **Figma (opcional)** — colecciones, modos, variantes, Dev Mode | `reference/figma-workflow.md` |
 | **DESIGN.md** — template, reglas de generación, validación CLI | `reference/design-md.md` |
